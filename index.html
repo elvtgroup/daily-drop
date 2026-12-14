@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Drop</title>
+<style>
+:root{--bg:#f6f3ee;--fg:#1d1b18;--muted:#6f6a62;--card:#ffffff;--line:#e3ded5;--accent:#1d1b18;--t0:#e4572e;--t1:#2e86de;--t2:#f2b632;--t3:#2fae6b;--empty:#ebe6dd}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141311;--fg:#f2efe9;--muted:#a19b91;--card:#1e1c19;--line:#2e2b27;--accent:#f2efe9;--t0:#f0643b;--t1:#4a9bf0;--t2:#f5c24a;--t3:#3cc07c;--empty:#25231f}}
+:root[data-theme="dark"]{--bg:#141311;--fg:#f2efe9;--muted:#a19b91;--card:#1e1c19;--line:#2e2b27;--accent:#f2efe9;--t0:#f0643b;--t1:#4a9bf0;--t2:#f5c24a;--t3:#3cc07c;--empty:#25231f}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:16px;overflow-x:hidden}
+.wrap{max-width:440px;margin:0 auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1 style="margin:8px 0 2px;font-size:32px;letter-spacing:-0.5px;font-weight:800">Daily Drop</h1>
+  <p style="margin:0;color:var(--muted);font-size:14px" id="sub">One new board every day. Same board for everyone.</p>
+</header>
+
+<style>
+.stats{display:flex;gap:8px;margin:16px 0 12px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.cell{aspect-ratio:1;border-radius:8px;background:var(--empty);border:0;padding:0;cursor:pointer;transition:transform .12s ease,opacity .12s ease,filter .12s ease}
+.cell.c0{background:var(--t0)}.cell.c1{background:var(--t1)}.cell.c2{background:var(--t2)}.cell.c3{background:var(--t3)}
+.cell.e{cursor:default}
+.cell.hl{transform:scale(.88);filter:brightness(1.15)}
+.cell.solo{cursor:not-allowed}
+.hint{min-height:20px;margin:10px 0 0;text-align:center;color:var(--muted);font-size:14px}
+</style>
+<section>
+  <div class="stats">
+    <div class="stat"><b id="score">0</b><span>Score</span></div>
+    <div class="stat"><b id="left">49</b><span>Tiles left</span></div>
+    <div class="stat"><b id="best">–</b><span>Today's best</span></div>
+  </div>
+  <div class="board" id="board" aria-label="Game board">
+    <i class="cell c0"></i><i class="cell c1"></i><i class="cell c1"></i><i class="cell c2"></i><i class="cell c3"></i><i class="cell c0"></i><i class="cell c2"></i>
+    <i class="cell c2"></i><i class="cell c1"></i><i class="cell c3"></i><i class="cell c3"></i><i class="cell c0"></i><i class="cell c0"></i><i class="cell c1"></i>
+    <i class="cell c3"></i><i class="cell c0"></i><i class="cell c2"></i><i class="cell c1"></i><i class="cell c1"></i><i class="cell c3"></i><i class="cell c2"></i>
+    <i class="cell c1"></i><i class="cell c2"></i><i class="cell c2"></i><i class="cell c0"></i><i class="cell c3"></i><i class="cell c1"></i><i class="cell c0"></i>
+    <i class="cell c0"></i><i class="cell c3"></i><i class="cell c1"></i><i class="cell c2"></i><i class="cell c2"></i><i class="cell c0"></i><i class="cell c3"></i>
+    <i class="cell c2"></i><i class="cell c0"></i><i class="cell c3"></i><i class="cell c1"></i><i class="cell c0"></i><i class="cell c2"></i><i class="cell c1"></i>
+    <i class="cell c3"></i><i class="cell c3"></i><i class="cell c0"></i><i class="cell c2"></i><i class="cell c1"></i><i class="cell c3"></i><i class="cell c0"></i>
+  </div>
+  <p class="hint" id="hint">Tap a group of 2 or more matching tiles to clear it.</p>
+</section>
+
+<style>
+.row{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;font:inherit;font-weight:700;font-size:15px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.done{display:none;margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+.done.show{display:block}
+.done h2{margin:0 0 4px;font-size:22px}
+.done p{margin:4px 0;color:var(--muted);font-size:14px}
+#shareText{width:100%;margin-top:8px;font:13px ui-monospace,Menlo,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;display:none;resize:none}
+</style>
+<section>
+  <div class="row">
+    <button class="btn" id="undo" disabled>Undo</button>
+    <button class="btn" id="restart">Restart</button>
+  </div>
+  <div class="done" id="done">
+    <h2 id="doneTitle">Board finished</h2>
+    <p id="doneLine"></p>
+    <p>Next board in <b id="countdown">--:--:--</b></p>
+    <div class="row"><button class="btn primary" id="share">Copy result</button></div>
+    <textarea id="shareText" rows="4" readonly></textarea>
+  </div>
+</section>
+
+<style>
+.how{margin:22px 0 8px;font-size:14px;line-height:1.5;color:var(--muted)}
+.how h3{color:var(--fg);font-size:15px;margin:0 0 6px}
+.how ul{margin:0;padding-left:18px}
+</style>
+<section class="how">
+  <h3>How to play</h3>
+  <ul>
+    <li>Tap any group of 2+ touching tiles of the same colour to clear it.</li>
+    <li>Tiles fall down to fill gaps, and empty columns slide left.</li>
+    <li>Bigger groups score way more: a group of n is worth (n−1)² points.</li>
+    <li>Clear the whole board for a 250 point bonus. Fewer tiles left is better.</li>
+    <li>Restart as often as you like. Your best score today is kept on this device.</li>
+  </ul>
+</section>
+</div>
+
+<script>
+(function(){
+  var COLS=7, ROWS=7, COLORS=4, BONUS=250;
+  var EMO=["🟥","🟦","🟨","🟩"];
+  var now=new Date();
+  var key=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+  var start=new Date(2026,11,14);
+  var today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  var num=Math.round((today-start)/86400000)+1;
+  document.getElementById("sub").textContent="Board #"+num+" · "+today.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+
+  function seedFrom(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+  function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+  function fresh(){
+    var r=rng(seedFrom("daily-drop-"+key)),g=[];
+    for(var c=0;c<COLS;c++){g[c]=[];for(var y=0;y<ROWS;y++)g[c][y]=Math.floor(r()*COLORS);}
+    return g;
+  }
+  var store={get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}},set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+
+  var grid,score,moves,history,finished;
+  var boardEl=document.getElementById("board");
+
+  function clone(g){return g.map(function(col){return col.slice();});}
+  function at(c,y){return (c>=0&&c<COLS&&y>=0&&y<ROWS)?grid[c][y]:null;}
+  function group(c,y){
+    var col=at(c,y);if(col===null)return[];
+    var seen={},out=[],st=[[c,y]];
+    while(st.length){var p=st.pop(),k=p[0]+","+p[1];if(seen[k])continue;seen[k]=1;
+      if(at(p[0],p[1])!==col)continue;out.push(p);
+      st.push([p[0]+1,p[1]],[p[0]-1,p[1]],[p[0],p[1]+1],[p[0],p[1]-1]);}
+    return out;
+  }
+  function tilesLeft(){var n=0;for(var c=0;c<COLS;c++)for(var y=0;y<ROWS;y++)if(grid[c][y]!==null)n++;return n;}
+  function anyMove(){for(var c=0;c<COLS;c++)for(var y=0;y<ROWS;y++){var v=grid[c][y];if(v===null)continue;if(at(c+1,y)===v||at(c,y+1)===v)return true;}return false;}
+  function settle(){
+    var cols=[];
+    for(var c=0;c<COLS;c++){var k=grid[c].filter(function(v){return v!==null;});if(k.length){while(k.length<ROWS)k.push(null);cols.push(k);}}
+    while(cols.length<COLS){var e=[];for(var i=0;i<ROWS;i++)e.push(null);cols.push(e);}
+    grid=cols;
+  }
+
+  function render(){
+    boardEl.innerHTML="";
+    for(var row=0;row<ROWS;row++){
+      var y=ROWS-1-row;
+      for(var c=0;c<COLS;c++){
+        var v=grid[c][y],b=document.createElement("button");
+        b.className="cell "+(v===null?"e":"c"+v);
+        b.dataset.c=c;b.dataset.y=y;
+        b.setAttribute("aria-label",v===null?"empty":["red","blue","yellow","green"][v]+" tile");
+        if(v===null)b.disabled=true;
+        boardEl.appendChild(b);
+      }
+    }
+    document.getElementById("score").textContent=score;
+    document.getElementById("left").textContent=tilesLeft();
+    var best=store.get("dd-best-"+key);
+    document.getElementById("best").textContent=best?JSON.parse(best).score:"–";
+    document.getElementById("undo").disabled=!history.length;
+  }
+
+  function cells(gp){return gp.map(function(p){return boardEl.querySelector('[data-c="'+p[0]+'"][data-y="'+p[1]+'"]');});}
+  function clearHl(){boardEl.querySelectorAll(".hl").forEach(function(e){e.classList.remove("hl");});}
+
+  boardEl.addEventListener("pointerover",function(e){
+    var t=e.target.closest(".cell");clearHl();if(!t||finished)return;
+    var gp=group(+t.dataset.c,+t.dataset.y);
+    var h=document.getElementById("hint");
+    if(gp.length>=2){cells(gp).forEach(function(el){el.classList.add("hl");});h.textContent=gp.length+" tiles · +"+Math.pow(gp.length-1,2)+" points";}
+    else if(gp.length===1){h.textContent="A single tile can't be cleared.";}
+  });
+  boardEl.addEventListener("pointerleave",clearHl);
+  boardEl.addEventListener("click",function(e){
+    var t=e.target.closest(".cell");if(!t||finished)return;
+    var gp=group(+t.dataset.c,+t.dataset.y);
+    if(gp.length<2){document.getElementById("hint").textContent="A single tile can't be cleared.";return;}
+    history.push({g:clone(grid),s:score,m:moves.slice()});
+    var color=grid[gp[0][0]][gp[0][1]];
+    gp.forEach(function(p){grid[p[0]][p[1]]=null;});
+    score+=Math.pow(gp.length-1,2);moves.push(color);
+    settle();
+    document.getElementById("hint").textContent="Cleared "+gp.length+" · +"+Math.pow(gp.length-1,2);
+    if(!anyMove())finish();
+    render();
+  });
+
+  function finish(){
+    finished=true;
+    var left=tilesLeft();
+    if(left===0)score+=BONUS;
+    var prev=store.get("dd-best-"+key),pb=prev?JSON.parse(prev):null;
+    if(!pb||score>pb.score)store.set("dd-best-"+key,JSON.stringify({score:score,left:left}));
+    document.getElementById("doneTitle").textContent=left===0?"Board cleared!":"No moves left";
+    document.getElementById("doneLine").textContent="Score "+score+(left===0?" (incl. +"+BONUS+" bonus)":" · "+left+" tile"+(left===1?"":"s")+" left")+" in "+moves.length+" moves";
+    document.getElementById("done").classList.add("show");
+    document.getElementById("hint").textContent="";
+  }
+
+  function shareText(){
+    var left=tilesLeft(),line=moves.slice(0,21).map(function(m){return EMO[m];}).join("");
+    return "Daily Drop #"+num+"\nScore "+score+" · "+(left===0?"cleared 🧹":left+" left")+"\n"+line;
+  }
+  document.getElementById("share").addEventListener("click",function(){
+    var txt=shareText(),btn=this,ta=document.getElementById("shareText");
+    function fallback(){ta.style.display="block";ta.value=txt;ta.select();btn.textContent="Select and copy below";}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){btn.textContent="Copied!";setTimeout(function(){btn.textContent="Copy result";},1500);},fallback);}
+    else fallback();
+  });
+
+  document.getElementById("undo").addEventListener("click",function(){
+    if(!history.length)return;var h=history.pop();grid=h.g;score=h.s;moves=h.m;finished=false;
+    document.getElementById("done").classList.remove("show");render();
+  });
+  document.getElementById("restart").addEventListener("click",reset);
+
+  function reset(){grid=fresh();score=0;moves=[];history=[];finished=false;
+    document.getElementById("done").classList.remove("show");
+    document.getElementById("hint").textContent="Tap a group of 2 or more matching tiles to clear it.";render();}
+
+  function tick(){var n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((m-n)/1000));
+    var p=function(x){return String(x).padStart(2,"0");};
+    document.getElementById("countdown").textContent=p(Math.floor(s/3600))+":"+p(Math.floor(s%3600/60))+":"+p(s%60);}
+  setInterval(tick,1000);tick();
+  reset();
+})();
+</script>
+</body>
+</html>
