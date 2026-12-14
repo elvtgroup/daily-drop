@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Market Daily</title>
 <style>
-:root{--bg:#f4f5f7;--fg:#111418;--muted:#667085;--card:#ffffff;--line:#e3e6ea;--accent:#0f62fe;--up:#12a150;--down:#e5484d;--soft:#eef2ff}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0d1014;--fg:#eef1f5;--muted:#98a2b3;--card:#161a20;--line:#262c35;--accent:#5b8cff;--up:#2fc26b;--down:#ff6369;--soft:#1b2232}}
-:root[data-theme="dark"]{--bg:#0d1014;--fg:#eef1f5;--muted:#98a2b3;--card:#161a20;--line:#262c35;--accent:#5b8cff;--up:#2fc26b;--down:#ff6369;--soft:#1b2232}
+:root{--bg:#f4f5f7;--fg:#111418;--muted:#667085;--card:#ffffff;--line:#e3e6ea;--accent:#0f62fe;--up:#12a150;--down:#e5484d;--soft:#eef2ff;--warn:#b7791f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0d1014;--fg:#eef1f5;--muted:#98a2b3;--card:#161a20;--line:#262c35;--accent:#5b8cff;--up:#2fc26b;--down:#ff6369;--soft:#1b2232;--warn:#f6c453}}
+:root[data-theme="dark"]{--bg:#0d1014;--fg:#eef1f5;--muted:#98a2b3;--card:#161a20;--line:#262c35;--accent:#5b8cff;--up:#2fc26b;--down:#ff6369;--soft:#1b2232;--warn:#f6c453}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:16px;overflow-x:hidden}
-.wrap{max-width:460px;margin:0 auto}
+.wrap{max-width:480px;margin:0 auto}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <h1 style="margin:6px 0 2px;font-size:30px;font-weight:800;letter-spacing:-0.5px">Market Daily</h1>
-  <p style="margin:0;color:var(--muted);font-size:14px" id="sub">Five quick finance and marketing games. New ones every day.</p>
+  <p style="margin:0;color:var(--muted);font-size:14px" id="sub">Five hard finance and marketing games. New ones every day.</p>
+  <p style="margin:4px 0 0;color:var(--muted);font-size:13px" id="streak"></p>
 </header>
 
 <style>
@@ -30,17 +31,25 @@ body{background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSyst
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .game{display:none}.game.on{display:block}
 .game h2{margin:0 0 2px;font-size:20px}
-.game .how{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.4}
+.game .how{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.45}
 .btn{font:inherit;font-weight:700;font-size:15px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.up{background:var(--up);border-color:var(--up);color:#fff}
 .btn.down{background:var(--down);border-color:var(--down);color:#fff}
 .row{display:flex;gap:8px;margin-top:10px}.row .btn{flex:1}
-.msg{min-height:20px;margin:10px 0 0;font-size:14px;color:var(--muted);text-align:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.msg{min-height:20px;margin:10px 0 0;font-size:14px;color:var(--muted);text-align:center;line-height:1.4}
 .big{font-size:22px;font-weight:800}
 svg.chart{width:100%;height:auto;display:block;background:var(--soft);border-radius:12px}
-.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--soft);color:var(--muted);margin:0 4px 4px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.stats div{background:var(--soft);border-radius:10px;padding:7px 8px}
+.stats b{display:block;font-size:15px}
+.stats span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.news{margin-top:10px;padding:10px;border-left:3px solid var(--warn);background:var(--soft);border-radius:8px;font-size:14px;line-height:1.4}
+.news small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+.tk{font-weight:800}
 </style>
 <nav class="tabs" id="tabs">
   <button class="tab on" data-g="chart">Chart Call<span class="d"></span></button>
@@ -52,47 +61,61 @@ svg.chart{width:100%;height:auto;display:block;background:var(--soft);border-rad
 
 <section class="game on card" id="g-chart">
   <h2>Chart Call</h2>
-  <p class="how">You see the first part of a chart. Will the price finish higher or lower than where it stops? 5 charts.</p>
-  <div><span class="pill" id="cc-round">Chart 1 of 5</span> <span class="pill" id="cc-score">0 right</span></div>
-  <div id="cc-chart" style="margin-top:10px"></div>
-  <div class="row" id="cc-btns"><button class="btn up" id="cc-up">Higher</button><button class="btn down" id="cc-down">Lower</button></div>
+  <p class="how">8 charts. Guess how far the price moves from the dashed line to the end. The exact range is worth 2 points, the right direction 1 point. Headlines help, but they aren't always right.</p>
+  <div><span class="pill" id="cc-round">Chart 1 of 8</span><span class="pill" id="cc-score">0 of 16 points</span></div>
+  <div style="margin-top:6px"><span class="tk" id="cc-tk"></span> <span style="color:var(--muted);font-size:13px" id="cc-sec"></span></div>
+  <div id="cc-chart" style="margin-top:8px"></div>
+  <div class="stats" id="cc-stats"></div>
+  <div class="news" id="cc-news"></div>
+  <div class="grid2" id="cc-btns">
+    <button class="btn up" data-b="3">Up 4% or more</button><button class="btn up" style="opacity:.8" data-b="2">Up 0 to 4%</button>
+    <button class="btn down" style="opacity:.8" data-b="1">Down 0 to 4%</button><button class="btn down" data-b="0">Down 4% or more</button>
+  </div>
   <div class="row" id="cc-nextrow" style="display:none"><button class="btn primary" id="cc-next">Next chart</button></div>
   <p class="msg" id="cc-msg"></p>
 </section>
 
 <style>
 .lad{list-style:none;margin:0;padding:0}
-.lad li{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;background:var(--card)}
-.lad li .n{width:22px;color:var(--muted);font-weight:700}
-.lad li .nm{flex:1;font-weight:700}
-.lad li .tier{font-size:12px;color:var(--muted)}
+.lad li{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;background:var(--card)}
+.lad li .n{width:20px;color:var(--muted);font-weight:700}
+.lad li .nm{flex:1;font-weight:700;font-size:15px}
+.lad li .det{font-size:12px;color:var(--muted);font-weight:400}
+.lad li .tier{font-size:12px;font-weight:700;margin-top:2px}
 .lad li button{font:inherit;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
-.lad li.ok{border-color:var(--up)}.lad li.bad{border-color:var(--down)}
+.lad li.ok{border-color:var(--up)}.lad li.ok .tier{color:var(--up)}
+.lad li.bad{border-color:var(--down)}.lad li.bad .tier{color:var(--down)}
 </style>
 <section class="game card" id="g-ladder">
   <h2>Market Cap Ladder</h2>
-  <p class="how">Sort these companies from biggest to smallest company value (market cap). One try.</p>
-  <ul class="lad" id="ml-list"></ul>
+  <p class="how">2 rounds of 5 real companies. Sort each from biggest to smallest company value (market cap). One try per round, 10 points total.</p>
+  <span class="pill" id="ml-round">Round 1 of 2</span><span class="pill" id="ml-score">0 of 10 points</span>
+  <ul class="lad" id="ml-list" style="margin-top:6px"></ul>
   <div class="row"><button class="btn primary" id="ml-go">Lock it in</button></div>
   <p class="msg" id="ml-msg"></p>
-  <p style="font-size:12px;color:var(--muted);margin:8px 0 0">Sizes are rough 2026 ranges, picked far enough apart that the order holds.</p>
+  <p style="font-size:12px;color:var(--muted);margin:8px 0 0">Sizes are rough 2026 ranges, kept far enough apart that the order holds even when prices move.</p>
 </section>
 
 <section class="game card" id="g-trader">
   <h2>Daily Trader</h2>
-  <p class="how">Start with $10,000. Each day, go all in, cash out or hold. 15 trading days. Can you beat just buying and holding?</p>
-  <div style="display:flex;justify-content:space-between;align-items:baseline">
-    <div><div class="big" id="dt-val">$10,000</div><div style="font-size:12px;color:var(--muted)" id="dt-pos">In cash</div></div>
-    <div style="text-align:right"><div class="big" id="dt-px">$100.00</div><div style="font-size:12px;color:var(--muted)" id="dt-day">Day 1 of 15</div></div>
+  <p class="how">Start with $10,000 and 25 trading days on a mystery stock. Each morning, set how much of your money is in the stock. Every trade costs a $10 fee. The stock changes mood partway through, and the news is right about 2 times in 3.</p>
+  <div><span class="tk" id="dt-tk"></span> <span style="color:var(--muted);font-size:13px" id="dt-sec"></span></div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px">
+    <div><div class="big" id="dt-val">$10,000</div><div style="font-size:12px;color:var(--muted)" id="dt-pos">0% invested</div></div>
+    <div style="text-align:right"><div class="big" id="dt-px">$100.00</div><div style="font-size:12px;color:var(--muted)" id="dt-day">Day 1 of 25</div></div>
   </div>
   <div id="dt-chart" style="margin-top:10px"></div>
-  <div class="row"><button class="btn up" id="dt-buy">Buy</button><button class="btn" id="dt-hold">Hold</button><button class="btn down" id="dt-sell">Sell</button></div>
+  <div class="news" id="dt-news"></div>
+  <div class="grid2" style="grid-template-columns:repeat(4,1fr)">
+    <button class="btn" data-a="0">0%</button><button class="btn" data-a="0.5">50%</button><button class="btn" data-a="1">100%</button><button class="btn" data-a="hold">Hold</button>
+  </div>
+  <div class="stats" id="dt-stats"></div>
   <p class="msg" id="dt-msg"></p>
 </section>
 
 <style>
 .clues{list-style:none;margin:0 0 10px;padding:0}
-.clues li{padding:9px 10px;border-radius:10px;background:var(--soft);margin-bottom:6px;font-size:14px}
+.clues li{padding:9px 10px;border-radius:10px;background:var(--soft);margin-bottom:6px;font-size:14px;line-height:1.35}
 .clues li.hid{color:var(--muted);font-style:italic}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opts .btn{font-size:14px;padding:10px}
@@ -101,27 +124,28 @@ svg.chart{width:100%;height:auto;display:block;background:var(--soft);border-rad
 </style>
 <section class="game card" id="g-brand">
   <h2>Name That Brand</h2>
-  <p class="how">Guess the brand from the clues. Each wrong guess reveals another clue. Fewer clues, more points.</p>
+  <p class="how">6 clues, from hardest to easiest. 8 choices. Each wrong guess costs you and reveals the next clue. Guess on clue 1 for 6 points.</p>
   <ul class="clues" id="nb-clues"></ul>
   <div class="opts" id="nb-opts"></div>
   <p class="msg" id="nb-msg"></p>
 </section>
 
 <style>
-.ch{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px}
-.ch .nm{flex:1}
+.ch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px}
+.ch .nm{flex:1;min-width:0}
 .ch .nm b{display:block}
-.ch .nm span{font-size:12px;color:var(--muted)}
-.ch .amt{width:64px;text-align:center;font-weight:800}
+.ch .nm span{font-size:12px;color:var(--muted);line-height:1.4}
+.ch .amt{width:70px;text-align:center;font-weight:800}
 .ch button{font:inherit;font-weight:800;width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
-.ch .res{width:100%;font-size:12px;color:var(--muted)}
+.ch .res{width:100%;font-size:12px;color:var(--muted);line-height:1.5;border-top:1px dashed var(--line);padding-top:6px}
 </style>
 <section class="game card" id="g-roas">
   <h2>ROAS Rush</h2>
-  <p class="how">Split a $1,000 ad budget across 4 channels. Each channel has its own hidden return, and spending more on one channel pays off less and less. One shot.</p>
+  <p class="how">Split a $5,000 budget across 6 channels in $250 steps. Last week's numbers come from a small test and can be off by a third. Every channel tires out as you spend more. Your score is how close you get to the best possible split.</p>
   <div id="rr-list"></div>
-  <div style="display:flex;justify-content:space-between;font-size:14px;margin-top:4px"><span>Left to spend</span><b id="rr-left">$1,000</b></div>
+  <div style="display:flex;justify-content:space-between;font-size:14px;margin-top:4px"><span>Left to spend</span><b id="rr-left">$5,000</b></div>
   <div class="row"><button class="btn primary" id="rr-go" disabled>Launch campaign</button></div>
+  <div class="stats" id="rr-stats" style="display:none"></div>
   <p class="msg" id="rr-msg"></p>
 </section>
 
@@ -133,8 +157,8 @@ svg.chart{width:100%;height:auto;display:block;background:var(--soft);border-rad
 <section class="share">
   <div style="font-size:14px;color:var(--muted)" id="progress">0 of 5 games played today</div>
   <div class="row"><button class="btn primary" id="shareAll">Copy today's results</button></div>
-  <textarea id="allText" rows="7" readonly></textarea>
-  <p class="foot">Stock charts and ad results are simulated for the game, not real market data or investment advice. New games at midnight, <span id="cd">--:--:--</span> from now.</p>
+  <textarea id="allText" rows="8" readonly></textarea>
+  <p class="foot">Tickers, charts, news and ad results are made up for the game. They aren't real market data or investment advice. New games at midnight, <span id="cd">--:--:--</span> from now.</p>
 </section>
 </div>
 
@@ -147,141 +171,178 @@ var num=Math.round((today-new Date(2026,11,14))/86400000)+1;
 document.getElementById("sub").textContent="#"+num+" · "+today.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
 function seed(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-function R(name){return rng(seed("market-daily-"+key+"-"+name));}
+function R(name){return rng(seed("market-daily-v2-"+key+"-"+name));}
 function gauss(r){var u=r()||1e-9,v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
 function shuffle(a,r){for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
-var store={get:function(k){try{return JSON.parse(localStorage.getItem("md-"+key+"-"+k));}catch(e){return null;}},set:function(k,v){try{localStorage.setItem("md-"+key+"-"+k,JSON.stringify(v));}catch(e){}}};
+function pick(a,r){return a[Math.floor(r()*a.length)];}
+var store={get:function(k){try{return JSON.parse(localStorage.getItem("md2-"+key+"-"+k));}catch(e){return null;}},set:function(k,v){try{localStorage.setItem("md2-"+key+"-"+k,JSON.stringify(v));}catch(e){}}};
 var $=function(id){return document.getElementById(id);};
-var money=function(x){return "$"+Math.round(x).toLocaleString();};
-var results={};
-function done(game,line,emoji){results[game]={line:line,emoji:emoji};store.set("res-"+game,results[game]);updateProgress();}
-function updateProgress(){
-  var n=0;["chart","ladder","trader","brand","roas"].forEach(function(g){var r=results[g]||store.get("res-"+g);if(r){results[g]=r;n++;}
-    document.querySelector('.tab[data-g="'+g+'"] .d').textContent=r?"✓":"";});
+var money=function(x){return (x<0?"-$":"$")+Math.abs(Math.round(x)).toLocaleString();};
+var pct=function(x,d){return (x>=0?"+":"")+x.toFixed(d==null?1:d)+"%";};
+var GAMES=["chart","ladder","trader","brand","roas"],results={};
+function done(game,line,emoji){results[game]={line:line,emoji:emoji};store.set("res-"+game,results[game]);
+  try{var h=JSON.parse(localStorage.getItem("md2-days")||"[]");if(h.indexOf(key)<0){h.push(key);localStorage.setItem("md2-days",JSON.stringify(h));}}catch(e){}
+  updateProgress();}
+function updateProgress(){var n=0;GAMES.forEach(function(g){var r=results[g]||store.get("res-"+g);if(r){results[g]=r;n++;}
+  document.querySelector('.tab[data-g="'+g+'"] .d').textContent=r?"✓":"";});
   $("progress").textContent=n+" of 5 games played today";
-}
+  try{var h=JSON.parse(localStorage.getItem("md2-days")||"[]"),s=0,d=new Date(today);
+    while(true){var k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(h.indexOf(k)<0)break;s++;d.setDate(d.getDate()-1);}
+    $("streak").textContent=s?"Your streak: "+s+" day"+(s>1?"s":"")+" · "+h.length+" played in total":"";}catch(e){}}
 
-/* tabs */
 document.querySelectorAll(".tab").forEach(function(t){t.addEventListener("click",function(){
   document.querySelectorAll(".tab").forEach(function(x){x.classList.toggle("on",x===t);});
-  document.querySelectorAll(".game").forEach(function(x){x.classList.toggle("on",x.id==="g-"+t.dataset.g);});
-});});
+  document.querySelectorAll(".game").forEach(function(x){x.classList.toggle("on",x.id==="g-"+t.dataset.g);});});});
 
-/* chart helper */
+/* fake tickers and news */
+var SECT=[["Cloud software","cloud"],["Electric vehicles","EV"],["Biotech","drug trial"],["Fast food","menu"],["Semiconductors","chip"],["Streaming","subscriber"],["Fintech","payments"],["Retail apparel","holiday sales"],["Gaming","game launch"],["Clean energy","solar"]];
+var LET="ABCDEFGHJKLMNPRSTVWXZ";
+function ticker(r){var n=3+Math.floor(r()*2),s="";for(var i=0;i<n;i++)s+=LET[Math.floor(r()*LET.length)];return s;}
+var GOOD=["Analysts raise their price target after strong {k} numbers","Insiders bought shares last week","Rumours of a takeover offer at a premium","{k} demand beats expectations","A big fund discloses a new stake","Short sellers are covering their bets"];
+var BAD=["CFO resigns without warning","A major customer is reportedly leaving","Regulators open a review of {k} practices","Guidance cut on weak {k} trends","Analysts downgrade to Sell","Insiders sold a large block of shares"];
+var MEH=["Company holds its annual investor day","Quiet trading as markets wait for rate news","Board announces a regular dividend","New ad campaign launches this week"];
+function headline(r,sign,truth,k){var t=r()<truth,dir=t?sign:-sign,list=r()<0.15?MEH:(dir>0?GOOD:BAD);return pick(list,r).replace("{k}",k);}
+
+/* chart */
 function chart(el,vals,n,opt){
-  opt=opt||{};var W=320,H=170,P=10,shown=vals.slice(0,n);
-  var scope=opt.fullScale?vals:shown;
+  opt=opt||{};var W=320,H=190,P=10,VB=34,shown=vals.slice(0,n),scope=opt.fullScale?vals:shown;
   var lo=Math.min.apply(null,scope),hi=Math.max.apply(null,scope),pad=(hi-lo)*0.15||1;lo-=pad;hi+=pad;
-  var total=opt.total||vals.length;
-  function x(i){return P+i*(W-2*P)/(total-1);}function y(v){return H-P-(v-lo)*(H-2*P)/(hi-lo);}
+  var total=opt.total||vals.length,ch=H-VB;
+  function x(i){return P+i*(W-2*P)/(total-1);}function y(v){return ch-P-(v-lo)*(ch-2*P)/(hi-lo);}
   function pts(a,off){return a.map(function(v,i){return x(i+off).toFixed(1)+","+y(v).toFixed(1);}).join(" ");}
   var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Price chart">';
-  if(opt.mark!=null)s+='<line x1="'+x(opt.mark)+'" x2="'+x(opt.mark)+'" y1="'+P+'" y2="'+(H-P)+'" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="4 4"/>';
+  if(opt.vol){var mv=Math.max.apply(null,opt.vol.slice(0,n)),bw=(W-2*P)/total*0.7;
+    for(var i=0;i<n;i++){var h=opt.vol[i]/mv*(VB-8),up=i===0||vals[i]>=vals[i-1];
+      s+='<rect x="'+(x(i)-bw/2).toFixed(1)+'" y="'+(H-4-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+(up?"var(--up)":"var(--down)")+'" opacity=".45"/>';}}
+  if(opt.mark!=null)s+='<line x1="'+x(opt.mark)+'" x2="'+x(opt.mark)+'" y1="'+P+'" y2="'+(H-4)+'" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4 4"/>';
   if(opt.level!=null)s+='<line x1="'+P+'" x2="'+(W-P)+'" y1="'+y(opt.level)+'" y2="'+y(opt.level)+'" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 4"/>';
-  var head=opt.split!=null?vals.slice(0,opt.split+1):shown;
+  if(opt.ma){var ma=[];for(var j=0;j<n;j++){if(j<opt.ma-1)continue;var sm=0;for(var q=j-opt.ma+1;q<=j;q++)sm+=vals[q];ma.push([j,sm/opt.ma]);}
+    if(ma.length>1)s+='<polyline fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-opacity=".8" points="'+ma.map(function(p){return x(p[0]).toFixed(1)+","+y(p[1]).toFixed(1);}).join(" ")+'"/>';}
+  var head=opt.split!=null?vals.slice(0,Math.min(n,opt.split+1)):shown;
   s+='<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="'+pts(head,0)+'"/>';
   if(opt.split!=null&&n>opt.split+1){var tail=vals.slice(opt.split,n),c=tail[tail.length-1]>=tail[0]?"var(--up)":"var(--down)";
     s+='<polyline fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linejoin="round" points="'+pts(tail,opt.split)+'"/>';}
   var last=shown.length-1;s+='<circle cx="'+x(last)+'" cy="'+y(shown[last])+'" r="4" fill="var(--fg)"/>';
-  el.innerHTML=s+"</svg>";
-}
-function walk(r,n,start,vol){var v=[start],mu=(r()-0.5)*0.012,m=0;for(var i=1;i<n;i++){m=0.35*m+gauss(r)*vol;v.push(v[i-1]*Math.exp(mu+m));}return v;}
+  if(opt.ma)s+='<text x="'+(W-P)+'" y="'+(P+10)+'" text-anchor="end" font-size="10" fill="var(--warn)">'+opt.ma+'-day average</text>';
+  el.innerHTML=s+"</svg>";}
+function walk(r,n,start,vol,shiftAt){var v=[start],mu=(r()-0.5)*0.01,m=0,vo=[];
+  for(var i=1;i<n;i++){if(shiftAt&&i===shiftAt){mu=-mu*(0.6+r()*1.2)+(r()-0.5)*0.006;vol*=0.7+r()*0.9;}
+    var shock=r()<0.04?gauss(r)*vol*3:0;m=0.3*m+gauss(r)*vol+shock;v.push(v[i-1]*Math.exp(mu+m));}
+  for(var j=0;j<n;j++){var mv=j?Math.abs(Math.log(v[j]/v[j-1])):0;vo.push((0.6+r()*0.8)*(1+mv*40));}
+  return {p:v,v:vo,mu:mu};}
+function statBox(el,items){el.innerHTML=items.map(function(it){return '<div><b>'+it[1]+'</b><span>'+it[0]+'</span></div>';}).join("");}
 
 /* 1. Chart Call */
 (function(){
-  var r=R("chart"),series=[],SHOW=32,LEN=50;
-  for(var i=0;i<5;i++)series.push(walk(r,LEN,50+r()*150,0.018));
-  var st=store.get("chart")||{i:0,right:0,marks:[]},answered=false;
-  function draw(reveal){var s=series[st.i];chart($("cc-chart"),s,reveal?LEN:SHOW,{total:LEN,split:SHOW-1,mark:SHOW-1,fullScale:reveal,level:reveal?s[SHOW-1]:null});
-    $("cc-round").textContent="Chart "+(st.i+1)+" of 5";$("cc-score").textContent=st.right+" right";}
+  var r=R("chart"),N=8,SHOW=36,LEN=54,rounds=[];
+  for(var i=0;i<N;i++){var w=walk(r,LEN,20+r()*280,0.014+r()*0.012),sec=pick(SECT,r),fut=w.p[LEN-1]/w.p[SHOW-1]-1;
+    rounds.push({w:w,tk:ticker(r),sec:sec[0],news:headline(r,fut>=0?1:-1,0.6,sec[1])});}
+  function band(f){return f>=0.04?3:f>=0?2:f>-0.04?1:0;}
+  var BN=["down 4% or more","down 0 to 4%","up 0 to 4%","up 4% or more"];
+  var st=store.get("chart")||{i:0,pts:0,marks:[]},answered=st.marks.length>st.i;
+  function draw(reveal){var o=rounds[st.i],p=o.w.p,n=reveal?LEN:SHOW,sl=p.slice(0,SHOW),last=p[SHOW-1];
+    chart($("cc-chart"),p,n,{total:LEN,split:SHOW-1,mark:SHOW-1,fullScale:reveal,level:reveal?last:null,vol:o.w.v,ma:10});
+    $("cc-tk").textContent=o.tk;$("cc-sec").textContent=o.sec;
+    $("cc-round").textContent="Chart "+(st.i+1)+" of "+N;$("cc-score").textContent=st.pts+" of 16 points";
+    var hi=Math.max.apply(null,sl),lo=Math.min.apply(null,sl),rets=[];for(var k=1;k<SHOW;k++)rets.push(Math.log(sl[k]/sl[k-1]));
+    var mean=rets.reduce(function(a,b){return a+b;},0)/rets.length,sd=Math.sqrt(rets.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)/rets.length);
+    statBox($("cc-stats"),[["Price","$"+last.toFixed(2)],["Change so far",pct((last/sl[0]-1)*100)],["Last 5 days",pct((last/sl[SHOW-6]-1)*100)],["Period high","$"+hi.toFixed(2)],["Period low","$"+lo.toFixed(2)],["Daily swing","±"+(sd*100).toFixed(1)+"%"]]);
+    $("cc-news").innerHTML="<small>Latest headline</small>"+o.news;}
   function finish(){$("cc-btns").style.display="none";$("cc-nextrow").style.display="none";
-    $("cc-msg").textContent="Done: "+st.right+" of 5 right. "+st.marks.join("");
-    done("chart","Chart Call "+st.right+"/5",st.marks.join(""));}
-  function guess(up){if(answered)return;answered=true;var s=series[st.i],went=s[LEN-1]>s[SHOW-1],ok=(up===went);
-    if(ok)st.right++;st.marks.push(ok?"🟩":"🟥");draw(true);
-    var pct=((s[LEN-1]/s[SHOW-1]-1)*100).toFixed(1);
-    $("cc-msg").textContent=(ok?"Nice call. ":"Missed. ")+"It finished "+(pct>=0?"up ":"down ")+Math.abs(pct)+"%.";
-    $("cc-btns").style.display="none";$("cc-nextrow").style.display="flex";
-    $("cc-next").textContent=st.i===4?"See result":"Next chart";store.set("chart",st);}
-  $("cc-up").onclick=function(){guess(true);};$("cc-down").onclick=function(){guess(false);};
-  $("cc-next").onclick=function(){st.i++;store.set("chart",st);if(st.i>=5){finish();return;}answered=false;
-    $("cc-btns").style.display="flex";$("cc-nextrow").style.display="none";$("cc-msg").textContent="";draw(false);};
-  if(st.marks.length>st.i){st.i++;store.set("chart",st);}
-  if(st.i>=5){st.i=4;draw(true);finish();}else draw(false);
+    $("cc-msg").textContent="Done: "+st.pts+" of 16 points. "+st.marks.join("");done("chart","Chart Call "+st.pts+"/16",st.marks.join(""));}
+  function guess(b){if(answered)return;answered=true;var p=rounds[st.i].w.p,f=p[LEN-1]/p[SHOW-1]-1,real=band(f);
+    var g=b===real?2:((b>=2)===(real>=2)?1:0);st.pts+=g;st.marks.push(g===2?"🟩":g===1?"🟨":"🟥");draw(true);
+    $("cc-msg").textContent=(g===2?"Exact range, 2 points. ":g===1?"Right direction, 1 point. ":"Wrong way, 0 points. ")+"It went "+pct(f*100)+", "+BN[real]+".";
+    $("cc-btns").style.display="none";$("cc-nextrow").style.display="flex";$("cc-next").textContent=st.i===N-1?"See result":"Next chart";store.set("chart",st);}
+  document.querySelectorAll("#cc-btns .btn").forEach(function(b){b.onclick=function(){guess(+b.dataset.b);};});
+  $("cc-next").onclick=function(){st.i++;store.set("chart",st);if(st.i>=N){finish();return;}answered=false;
+    $("cc-btns").style.display="grid";$("cc-nextrow").style.display="none";$("cc-msg").textContent="";draw(false);};
+  if(st.i>=N){st.i=N-1;draw(true);finish();}
+  else if(answered){draw(true);$("cc-btns").style.display="none";$("cc-nextrow").style.display="flex";}
+  else draw(false);
 })();
 
 /* 2. Market Cap Ladder */
 (function(){
   var tiers=[
-    {label:"Over $1 trillion",co:["Apple","Microsoft","Nvidia","Alphabet (Google)","Amazon"]},
-    {label:"About $300B to $900B",co:["Walmart","Visa","Costco","Coca-Cola","Netflix"]},
-    {label:"About $60B to $150B",co:["Nike","Starbucks","Airbnb","Spotify"]},
-    {label:"About $10B to $40B",co:["Lululemon","Restaurant Brands (Tim Hortons)","Domino's Pizza","Ralph Lauren"]},
-    {label:"Under $3B",co:["Canada Goose","Peloton","Roots"]}];
-  var r=R("ladder");var picks=tiers.map(function(t,i){return {name:t.co[Math.floor(r()*t.co.length)],rank:i,label:t.label};});
-  var order=store.get("ladder-order")||shuffle(picks.map(function(p,i){return i;}),r);
-  var locked=store.get("ladder-done");
-  function draw(){var ul=$("ml-list");ul.innerHTML="";
-    order.forEach(function(idx,pos){var p=picks[idx],li=document.createElement("li");
-      if(locked)li.className=p.rank===pos?"ok":"bad";
-      li.innerHTML='<span class="n">'+(pos+1)+'</span><span class="nm">'+p.name+(locked?'<div class="tier">'+p.label+'</div>':'')+'</span>'+
+    {label:"Over $1 trillion",co:[["Apple","Consumer tech · Cupertino, CA · AAPL"],["Microsoft","Software and cloud · Redmond, WA · MSFT"],["Nvidia","Chips · Santa Clara, CA · NVDA"],["Alphabet","Search and ads · Mountain View, CA · GOOGL"],["Amazon","Online retail and cloud · Seattle, WA · AMZN"]]},
+    {label:"About $300B to $900B",co:[["Walmart","Retail · Bentonville, AR · WMT"],["Visa","Payments · San Francisco, CA · V"],["Costco","Warehouse clubs · Issaquah, WA · COST"],["Coca-Cola","Beverages · Atlanta, GA · KO"],["Netflix","Streaming · Los Gatos, CA · NFLX"]]},
+    {label:"About $60B to $150B",co:[["Nike","Sportswear · Beaverton, OR · NKE"],["Starbucks","Coffee chain · Seattle, WA · SBUX"],["Airbnb","Travel stays · San Francisco, CA · ABNB"],["Spotify","Music streaming · Stockholm · SPOT"]]},
+    {label:"About $10B to $40B",co:[["Lululemon","Athletic apparel · Vancouver · LULU"],["Restaurant Brands","Tim Hortons and Burger King owner · Toronto · QSR"],["Domino's Pizza","Pizza chain · Ann Arbor, MI · DPZ"],["Ralph Lauren","Fashion · New York, NY · RL"]]},
+    {label:"Under $3B",co:[["Canada Goose","Outerwear · Toronto · GOOS"],["Peloton","Home fitness · New York, NY · PTON"],["Roots","Apparel · Toronto · ROOT on the TSX"]]}];
+  var r=R("ladder"),rounds=[[],[]];
+  tiers.forEach(function(t,ti){var two=shuffle(t.co.slice(),r).slice(0,2);two.forEach(function(c,k){rounds[k].push({name:c[0],det:c[1],rank:ti,label:t.label});});});
+  var st=store.get("ladder")||{round:0,orders:[shuffle([0,1,2,3,4],r),shuffle([0,1,2,3,4],r)],locked:[false,false],pts:0,em:""};
+  function draw(){var k=st.round,picks=rounds[k],order=st.orders[k],locked=st.locked[k],ul=$("ml-list");ul.innerHTML="";
+    $("ml-round").textContent="Round "+(k+1)+" of 2";$("ml-score").textContent=st.pts+" of 10 points";
+    order.forEach(function(idx,pos){var p=picks[idx],li=document.createElement("li");if(locked)li.className=p.rank===pos?"ok":"bad";
+      li.innerHTML='<span class="n">'+(pos+1)+'</span><span class="nm">'+p.name+'<div class="det">'+p.det+'</div>'+(locked?'<div class="tier">'+p.label+(p.rank===pos?"":" · belongs at #"+(p.rank+1))+'</div>':'')+'</span>'+
         (locked?'':'<button aria-label="Move up" data-m="-1">↑</button><button aria-label="Move down" data-m="1">↓</button>');
-      li.querySelectorAll("button").forEach(function(b){b.onclick=function(){var to=pos+(+b.dataset.m);if(to<0||to>4)return;var t=order[to];order[to]=order[pos];order[pos]=t;store.set("ladder-order",order);draw();};});
+      li.querySelectorAll("button").forEach(function(b){b.onclick=function(){var to=pos+(+b.dataset.m);if(to<0||to>4)return;var t=order[to];order[to]=order[pos];order[pos]=t;store.set("ladder",st);draw();};});
       ul.appendChild(li);});
-    $("ml-go").disabled=!!locked;
-    if(locked){var n=order.filter(function(idx,pos){return picks[idx].rank===pos;}).length,em=order.map(function(idx,pos){return picks[idx].rank===pos?"🟩":"🟥";}).join("");
-      $("ml-msg").textContent=n+" of 5 in the right spot. "+em;done("ladder","Cap Ladder "+n+"/5",em);}
-  }
-  $("ml-go").onclick=function(){locked=true;store.set("ladder-done",true);draw();};
+    var allDone=st.locked[0]&&st.locked[1];
+    $("ml-go").textContent=locked?(k===0?"Next round":"Finished"):"Lock it in";$("ml-go").disabled=allDone&&k===1;
+    if(allDone){$("ml-msg").textContent="Total: "+st.pts+" of 10 in the right spot. "+st.em;done("ladder","Cap Ladder "+st.pts+"/10",st.em);}
+    else if(locked){var c=0;order.forEach(function(idx,pos){if(picks[idx].rank===pos)c++;});$("ml-msg").textContent="Round 1: "+c+" of 5 right. Tap Next round.";}else $("ml-msg").textContent="";}
+  $("ml-go").onclick=function(){var k=st.round;
+    if(!st.locked[k]){st.locked[k]=true;var o=st.orders[k],p=rounds[k];o.forEach(function(idx,pos){var ok=p[idx].rank===pos;if(ok)st.pts++;st.em+=ok?"🟩":"🟥";});
+}
+    else if(k===0){st.round=1;}
+    store.set("ladder",st);draw();};
   draw();
 })();
 
 /* 3. Daily Trader */
 (function(){
-  var r=R("trader"),PRE=10,DAYS=15,px=walk(r,PRE+DAYS+1,100,0.022);
-  var base=px[PRE];px=px.map(function(v){return v*100/base;});
-  var st=store.get("trader")||{d:0,cash:10000,sh:0,log:[]};
+  var r=R("trader"),PRE=20,DAYS=25,FEE=10,shiftAt=PRE+8+Math.floor(r()*8),w=walk(r,PRE+DAYS+1,100,0.02+r()*0.01,shiftAt);
+  var base=w.p[PRE],px=w.p.map(function(v){return v*100/base;}),sec=pick(SECT,r),tk=ticker(r),news=[];
+  for(var d=0;d<DAYS;d++){var nxt=px[PRE+d+1]/px[PRE+d]-1;news.push(headline(r,nxt>=0?1:-1,0.66,sec[1]));}
+  $("dt-tk").textContent=tk;$("dt-sec").textContent=sec[0];
+  var st=store.get("trader")||{d:0,cash:10000,sh:0,log:[],fees:0,trades:0,peak:10000,dd:0,vals:[10000]};
   function val(){return st.cash+st.sh*px[PRE+st.d];}
-  function draw(){var i=PRE+st.d;chart($("dt-chart"),px,i+1,{total:px.length,mark:PRE});
-    $("dt-val").textContent=money(val());$("dt-px").textContent="$"+px[i].toFixed(2);
-    $("dt-pos").textContent=st.sh>0?"Holding "+st.sh.toFixed(1)+" shares":"In cash";
-    $("dt-day").textContent=st.d>=DAYS?"Final":"Day "+(st.d+1)+" of "+DAYS;
-    var over=st.d>=DAYS;["dt-buy","dt-hold","dt-sell"].forEach(function(b){$(b).disabled=over;});
-    if(!over){$("dt-buy").disabled=st.cash<1;$("dt-sell").disabled=st.sh<=0;}
-    if(over){var me=(val()/10000-1)*100,bh=(px[PRE+DAYS]/px[PRE]-1)*100,won=me>bh;
-      var line="Daily Trader "+(me>=0?"+":"")+me.toFixed(1)+"% (hold: "+(bh>=0?"+":"")+bh.toFixed(1)+"%)";
-      $("dt-msg").textContent="You finished at "+money(val())+", "+(me>=0?"up ":"down ")+Math.abs(me).toFixed(1)+"%. Buy and hold did "+(bh>=0?"+":"")+bh.toFixed(1)+"%. "+(Math.abs(me-bh)<0.05?"You matched the market.":won?"You beat the market.":"The market won today.");
-      done("trader",line,st.log.join(""));}}
-  function act(a){if(st.d>=DAYS)return;var p=px[PRE+st.d];
-    if(a==="buy"&&st.cash>0){st.sh+=st.cash/p;st.cash=0;st.log.push("🟢");}
-    else if(a==="sell"&&st.sh>0){st.cash+=st.sh*p;st.sh=0;st.log.push("🔴");}
+  function draw(){var i=PRE+st.d,over=st.d>=DAYS,v=val(),inv=v>0?st.sh*px[i]/v:0;
+    chart($("dt-chart"),px,i+1,{total:px.length,mark:PRE,vol:w.v,ma:5});
+    $("dt-val").textContent=money(v);$("dt-px").textContent="$"+px[i].toFixed(2);
+    $("dt-pos").textContent=Math.round(inv*100)+"% invested"+(st.sh>0?" · "+st.sh.toFixed(1)+" shares":"");
+    $("dt-day").textContent=over?"Final":"Day "+(st.d+1)+" of "+DAYS;
+    $("dt-news").innerHTML=over?"<small>Market closed</small>That's the last bell.":"<small>Morning headline</small>"+news[st.d];
+    document.querySelectorAll("#g-trader .grid2 .btn").forEach(function(b){b.disabled=over;});
+    var me=(v/10000-1)*100,bh=(px[i]/px[PRE]-1)*100;
+    statBox($("dt-stats"),[["Your return",pct(me)],["Buy and hold",pct(bh)],["Worst drop",(-st.dd*100).toFixed(1)+"%"],["Trades",st.trades],["Fees paid",money(st.fees)],["Day move",st.d?pct((px[i]/px[i-1]-1)*100):"–"]]);
+    if(over){var alpha=me-bh;$("dt-msg").textContent="You finished at "+money(v)+" ("+pct(me)+"). Buy and hold did "+pct(bh)+". "+(Math.abs(alpha)<0.05?"You matched the market.":alpha>0?"You beat the market by "+alpha.toFixed(1)+" points.":"The market beat you by "+(-alpha).toFixed(1)+" points.");
+      done("trader","Daily Trader "+pct(me)+" vs hold "+pct(bh),alpha>0?"📈":"📉");}}
+  function act(a){if(st.d>=DAYS)return;var p=px[PRE+st.d],v=val(),cur=v>0?st.sh*p/v:0;
+    if(a!=="hold"&&Math.abs(+a-cur)>0.01){var target=+a*v,delta=target-st.sh*p;st.sh+=delta/p;st.cash-=delta+FEE;st.fees+=FEE;st.trades++;st.log.push(+a===1?"🟢":+a===0?"🔴":"🟡");}
     else st.log.push("⚪");
-    st.d++;if(st.d>=DAYS){st.cash+=st.sh*px[PRE+DAYS];st.sh=0;}
-    var ch=(px[PRE+st.d]/p-1)*100;$("dt-msg").textContent=st.d<DAYS?"Price moved "+(ch>=0?"+":"")+ch.toFixed(1)+"% overnight.":"";
-    store.set("trader",st);draw();}
-  $("dt-buy").onclick=function(){act("buy");};$("dt-sell").onclick=function(){act("sell");};$("dt-hold").onclick=function(){act("hold");};
+    var before=p;st.d++;if(st.d>=DAYS){st.cash+=st.sh*px[PRE+DAYS];st.sh=0;}
+    var nv=val();st.peak=Math.max(st.peak,nv);st.dd=Math.max(st.dd,1-nv/st.peak);st.vals.push(nv);
+    $("dt-msg").textContent=st.d<DAYS?"Overnight move: "+pct((px[PRE+st.d]/before-1)*100)+".":"";store.set("trader",st);draw();}
+  document.querySelectorAll("#g-trader .grid2 .btn").forEach(function(b){b.onclick=function(){act(b.dataset.a);};});
   draw();
 })();
 
-/* 4. Name That Brand */
+/* 4. Name That Brand: clues go hardest to easiest */
 (function(){
   var B=[
-    ["Nike",["Started in 1964 in Oregon under a different name","Its logo was designed by a student for $35","Headquartered in Beaverton, Oregon","Slogan: \"Just Do It\""]],
-    ["Shopify",["Founded in 2006 in Ottawa","It started as an online snowboard shop","Lets anyone set up their own online store","Its logo is a green shopping bag"]],
-    ["Tim Hortons",["Founded in 1964 in Hamilton, Ontario","Co-founded by an NHL defenceman","Famous for the \"double-double\"","Sells bite-sized Timbits"]],
-    ["Lululemon",["Founded in 1998 in Vancouver","Built its name on yoga wear","Its best-known leggings line is called Align","Trades on the Nasdaq as LULU"]],
-    ["Coca-Cola",["Created in 1886 by a pharmacist in Atlanta","Its recipe is famously kept secret","Its holiday ads helped shape the modern look of Santa Claus","Red and white script logo"]],
-    ["Apple",["Founded in 1976, famously starting in a garage","Ran the \"Think Different\" campaign in 1997","Headquartered in Cupertino, California","Its logo is a fruit with a bite taken out"]],
-    ["Red Bull",["Founded in 1987 in Austria","Inspired by an energy drink from Thailand","Owns Formula 1 teams and sponsors extreme sports","Slogan says it gives you wings"]],
-    ["Netflix",["Founded in 1997 in California","It started by mailing DVDs to customers","Known for its \"ta-dum\" intro sound","Made Stranger Things"]],
-    ["Airbnb",["Founded in 2008 in San Francisco","The founders first rented out air mattresses","Its logo is called the Bélo","Lets people rent out their homes to travellers"]],
-    ["Spotify",["Founded in 2006 in Stockholm","Famous for its yearly \"Wrapped\" recap","Green circle logo with three curved lines","Music and podcast streaming app"]],
-    ["Starbucks",["First store opened in 1971 at Pike Place Market, Seattle","Named after a character in Moby-Dick","Its logo is a twin-tailed siren","Home of the Pumpkin Spice Latte"]],
-    ["IKEA",["Founded in 1943 in Sweden by a 17-year-old","Its name comes from the founder's initials and hometown","Its products have Swedish names","Blue and yellow stores full of flat-pack furniture"]],
-    ["Canada Goose",["Founded in 1957 in Toronto","Originally called Metro Sportswear","Known for expensive expedition parkas","Its logo patch shows a map of the Arctic"]],
-    ["McDonald's",["Started by brothers Richard and Maurice","Ray Kroc turned it into a franchise giant","Slogan: \"I'm lovin' it\"","Its logo is the golden arches"]]];
-  var r=R("brand"),ans=B[Math.floor(r()*B.length)],others=shuffle(B.filter(function(b){return b!==ans;}),r).slice(0,5).map(function(b){return b[0];});
-  var opts=shuffle(others.concat([ans[0]]),r);
+    ["Nike",["Founded in 1964, first under a different name","Its first shoes were imported from Japan","Its logo was designed by a student for $35","Headquartered in Beaverton, Oregon","Trades as NKE","Slogan: \"Just Do It\""]],
+    ["Shopify",["Founded in 2006","It began as an online snowboard shop","Headquartered in Ottawa","Powers millions of online stores","Trades as SHOP","Its logo is a green shopping bag"]],
+    ["Tim Hortons",["Founded in 1964","Co-founded by an NHL defenceman","First shop opened in Hamilton, Ontario","Its parent company also owns Burger King","Known for the \"double-double\"","Sells bite-sized Timbits"]],
+    ["Lululemon",["Founded in 1998","Its founder started out in the surf and skate business","Headquartered in Vancouver","Built its name on yoga wear","Best-known leggings line: Align","Trades as LULU"]],
+    ["Coca-Cola",["Created in 1886","Invented by a pharmacist","Headquartered in Atlanta","Its holiday ads helped shape the modern look of Santa Claus","Trades as KO","Red and white script logo"]],
+    ["Apple",["Founded in 1976","Its first product was sold as a bare circuit board","Ran the \"Think Different\" campaign in 1997","Headquartered in Cupertino, California","Trades as AAPL","Its logo is a fruit with a bite taken out"]],
+    ["Red Bull",["Founded in 1987","Inspired by an energy drink from Thailand","Headquartered in Austria","Owns Formula 1 teams and runs a media house","Sold in a slim silver and blue can","Slogan says it gives you wings"]],
+    ["Netflix",["Founded in 1997","Once offered to sell itself to Blockbuster","It started by mailing DVDs","Known for its \"ta-dum\" intro sound","Trades as NFLX","Made Stranger Things"]],
+    ["Airbnb",["Founded in 2008","Sold novelty cereal boxes to fund the early business","Its first guests slept on air mattresses","Its logo is called the Bélo","Trades as ABNB","Lets people rent out their homes to travellers"]],
+    ["Spotify",["Founded in 2006","Headquartered in Stockholm","Listed with a direct listing instead of an IPO","Famous for its yearly \"Wrapped\" recap","Trades as SPOT","Green circle logo with three curved lines"]],
+    ["Starbucks",["First store opened in 1971","Named after a character in Moby-Dick","Started at Pike Place Market in Seattle","Its logo is a twin-tailed siren","Trades as SBUX","Home of the Pumpkin Spice Latte"]],
+    ["IKEA",["Founded in 1943","Its founder was 17 years old","Its name comes from the founder's initials and hometown","Its products have Swedish names","Sells flat-pack furniture you build yourself","Blue and yellow stores with a meatball restaurant"]],
+    ["Canada Goose",["Founded in 1957","Originally called Metro Sportswear","Headquartered in Toronto","Known for expensive expedition parkas","Trades as GOOS","Its logo patch shows a map of the Arctic"]],
+    ["McDonald's",["Started by two brothers in California","A milkshake-machine salesman turned it into a franchise giant","Headquartered in Chicago","Trades as MCD","Slogan: \"I'm lovin' it\"","Its logo is the golden arches"]],
+    ["Adidas",["Founded in 1949","Its founder's brother started a rival brand in the same town","Headquartered in Herzogenaurach, Germany","Slogan: \"Impossible Is Nothing\"","Makes the Samba and Superstar shoes","Its logo uses three stripes"]],
+    ["Tesla",["Founded in 2003","Named after an inventor","Its first car was the Roadster","Headquartered in Austin, Texas","Trades as TSLA","Sells the Model 3 and Model Y electric cars"]],
+    ["Amazon",["Founded in 1994","Its original name was Cadabra","It started by selling books online","Its logo has an arrow from A to Z","Trades as AMZN","Known for Prime delivery"]],
+    ["Uber",["Founded in 2009","Originally called UberCab","Headquartered in San Francisco","Also runs a food delivery app","Trades as UBER","You tap an app to get a ride"]]];
+  var r=R("brand"),ans=pick(B,r),others=shuffle(B.filter(function(b){return b!==ans;}),r).slice(0,7).map(function(b){return b[0];}),opts=shuffle(others.concat([ans[0]]),r);
   var st=store.get("brand")||{shown:1,wrong:[],won:false,over:false};
   function draw(){var ul=$("nb-clues");ul.innerHTML="";
     ans[1].forEach(function(c,i){var li=document.createElement("li");if(i<st.shown||st.over){li.textContent=(i+1)+". "+c;}else{li.className="hid";li.textContent="Clue "+(i+1)+" is hidden";}ul.appendChild(li);});
@@ -289,51 +350,52 @@ function walk(r,n,start,vol){var v=[start],mu=(r()-0.5)*0.012,m=0;for(var i=1;i<
     opts.forEach(function(o){var b=document.createElement("button");b.className="btn";b.textContent=o;
       if(st.wrong.indexOf(o)>=0){b.classList.add("miss");b.disabled=true;}
       if(st.over){b.disabled=true;if(o===ans[0])b.classList.add("win");}
-      b.onclick=function(){pick(o);};box.appendChild(b);});
-    if(st.over){var pts=st.won?5-st.shown:0,em=st.won?"🟥".repeat(st.shown-1)+"🟩":"🟥🟥🟥🟥";
-      $("nb-msg").textContent=st.won?"Got it with "+st.shown+" clue"+(st.shown>1?"s":"")+". "+pts+" of 4 points.":"Out of clues. It was "+ans[0]+".";
-      done("brand","Name That Brand "+pts+"/4",em);}}
-  function pick(o){if(st.over)return;
-    if(o===ans[0]){st.won=true;st.over=true;}else{st.wrong.push(o);if(st.shown>=4)st.over=true;else st.shown++;$("nb-msg").textContent="Not "+o+". Here's another clue.";}
+      b.onclick=function(){guess(o);};box.appendChild(b);});
+    if(st.over){var pts=st.won?7-st.shown:0,em=st.won?"🟥".repeat(st.shown-1)+"🟩":"🟥🟥🟥🟥🟥🟥";
+      $("nb-msg").textContent=st.won?"Got it on clue "+st.shown+". "+pts+" of 6 points.":"Out of clues. It was "+ans[0]+".";
+      done("brand","Name That Brand "+pts+"/6",em);}}
+  function guess(o){if(st.over)return;
+    if(o===ans[0]){st.won=true;st.over=true;}else{st.wrong.push(o);if(st.shown>=6)st.over=true;else st.shown++;$("nb-msg").textContent="Not "+o+". Here's clue "+st.shown+".";}
     store.set("brand",st);draw();}
   draw();
 })();
 
 /* 5. ROAS Rush */
 (function(){
-  var r=R("roas"),names=[["Meta Ads","Instagram and Facebook"],["Google Search","Search ads"],["TikTok Ads","Short video"],["Email","Your customer list"]];
-  var ch=names.map(function(n){var a=600+r()*3400,k=120+r()*600;return {n:n[0],s:n[1],a:a,k:k};});
-  function rev(c,x){return c.a*(1-Math.exp(-x/c.k));}
-  ch.forEach(function(c){c.hint=rev(c,250)/250*(0.8+r()*0.4);});
-  var alloc=[0,0,0,0];(function(){for(var s=0;s<20;s++){var best=0,bg=-1;ch.forEach(function(c,i){var g=rev(c,alloc[i]+50)-rev(c,alloc[i]);if(g>bg){bg=g;best=i;}});alloc[best]+=50;}})();
-  var optRev=ch.reduce(function(t,c,i){return t+rev(c,alloc[i]);},0),optAlloc=alloc.slice();
-  var st=store.get("roas")||{sp:[250,250,250,250],done:false};
-  function left(){return 1000-st.sp.reduce(function(a,b){return a+b;},0);}
+  var BUD=5000,STEP=250,r=R("roas");
+  var defs=[["Meta Ads","Instagram and Facebook",8,14,1.0,2.2,2,6,800,3600],["Google Search","People already searching",25,60,3.0,7.0,3,8,500,2400],["TikTok Ads","Short video",4,9,0.6,1.8,1.5,6,900,3800],["YouTube","Pre-roll video",6,12,0.4,1.2,1,4,1200,4000],["Email","Your customer list",1,3,2.5,6.0,4,12,200,650],["Influencers","Paid creator posts",15,30,0.8,3.0,1,7,500,2500]];
+  var AOV=60+Math.round(r()*90);
+  var ch=defs.map(function(d){var cpm=d[2]+r()*(d[3]-d[2]),ctr=d[4]+r()*(d[5]-d[4]),startRoas=d[6]+r()*(d[7]-d[6]),k=d[8]+r()*(d[9]-d[8]);
+    var cvr=startRoas/((1000/cpm)*(ctr/100)*AOV)*100,A=startRoas*k;return {n:d[0],s:d[1],cpm:cpm,ctr:ctr,cvr:cvr,k:k,A:A};});
+  function rev(c,x){return c.A*(1-Math.exp(-x/c.k));}
+  ch.forEach(function(c){var noise=function(){return 0.67+r()*0.66;};c.hRoas=rev(c,800)/800*noise();c.hCtr=c.ctr*noise();c.hCvr=c.cvr*noise();c.hCpm=c.cpm*(0.85+r()*0.3);});
+  var opt=ch.map(function(){return 0;});for(var s=0;s<BUD/STEP;s++){var bi=0,bg=-1;ch.forEach(function(c,i){var g=rev(c,opt[i]+STEP)-rev(c,opt[i]);if(g>bg){bg=g;bi=i;}});opt[bi]+=STEP;}
+  var optRev=ch.reduce(function(t,c,i){return t+rev(c,opt[i]);},0);
+  var st=store.get("roas")||{sp:ch.map(function(){return 0;}),done:false};
+  function left(){return BUD-st.sp.reduce(function(a,b){return a+b;},0);}
   function draw(){var box=$("rr-list");box.innerHTML="";
-    ch.forEach(function(c,i){var d=document.createElement("div");d.className="ch";d.style.flexWrap="wrap";
-      d.innerHTML='<div class="nm"><b>'+c.n+'</b><span>'+c.s+' · last week ROAS about '+c.hint.toFixed(1)+'x</span></div>'+
-        (st.done?'':'<button data-d="-50" aria-label="Spend less">−</button>')+'<span class="amt">$'+st.sp[i]+'</span>'+(st.done?'':'<button data-d="50" aria-label="Spend more">+</button>')+
-        (st.done?'<div class="res">Earned '+money(rev(c,st.sp[i]))+' · best split put $'+optAlloc[i]+' here</div>':'');
-      d.querySelectorAll("button").forEach(function(b){b.onclick=function(){var v=st.sp[i]+(+b.dataset.d);if(v<0||(+b.dataset.d>0&&left()<50))return;st.sp[i]=v;store.set("roas",st);draw();};});
+    ch.forEach(function(c,i){var d=document.createElement("div");d.className="ch";var x=st.sp[i],rv=rev(c,x);
+      d.innerHTML='<div class="nm"><b>'+c.n+'</b><span>'+c.s+'<br>Last week: ROAS '+c.hRoas.toFixed(1)+'x · CPM $'+c.hCpm.toFixed(0)+' · CTR '+c.hCtr.toFixed(1)+'% · CVR '+c.hCvr.toFixed(1)+'%</span></div>'+
+        (st.done?'':'<button data-d="-1" aria-label="Spend less">−</button>')+'<span class="amt">'+money(x)+'</span>'+(st.done?'':'<button data-d="1" aria-label="Spend more">+</button>')+
+        (st.done?'<div class="res">Revenue '+money(rv)+' · ROAS '+(x?(rv/x).toFixed(2)+"x":"–")+' · '+Math.round(rv/AOV)+' sales · CPA '+(rv>AOV?money(x/(rv/AOV)):"–")+'<br>Best split put '+money(opt[i])+' here · true starting ROAS '+(c.A/c.k).toFixed(1)+'x</div>':'');
+      d.querySelectorAll("button").forEach(function(b){b.onclick=function(){var v=st.sp[i]+(+b.dataset.d)*STEP;if(v<0||(+b.dataset.d>0&&left()<STEP))return;st.sp[i]=v;store.set("roas",st);draw();};});
       box.appendChild(d);});
     $("rr-left").textContent=money(left());$("rr-go").disabled=st.done||left()!==0;
-    $("rr-go").textContent=left()!==0&&!st.done?"Spend all $1,000 to launch":"Launch campaign";
-    if(st.done){var mine=ch.reduce(function(t,c,i){return t+rev(c,st.sp[i]);},0),pct=Math.round(mine/optRev*100),roas=(mine/1000).toFixed(2);
-      var em="🟩".repeat(Math.round(pct/20))+"⬜".repeat(5-Math.round(pct/20));
-      $("rr-msg").textContent="Revenue "+money(mine)+" for a "+roas+"x ROAS. That's "+pct+"% of the best possible split.";
-      done("roas","ROAS Rush "+roas+"x ("+pct+"%)",em);}}
+    $("rr-go").textContent=st.done?"Campaign finished":left()!==0?"Spend all $5,000 to launch":"Launch campaign";
+    if(st.done){var mine=ch.reduce(function(t,c,i){return t+rev(c,st.sp[i]);},0),score=Math.round(mine/optRev*100),roas=mine/BUD,sales=mine/AOV,profit=mine*0.45-BUD;
+      $("rr-stats").style.display="grid";
+      statBox($("rr-stats"),[["Revenue",money(mine)],["ROAS",roas.toFixed(2)+"x"],["Sales",Math.round(sales)],["CPA",money(BUD/sales)],["Profit at 45% margin",money(profit)],["Score",score+"%"]]);
+      var bars=Math.max(0,Math.min(5,Math.round((score-50)/10)));
+      $("rr-msg").textContent="Average order $"+AOV+". The best split earned "+money(optRev)+" ("+(optRev/BUD).toFixed(2)+"x). You got "+score+"% of that.";
+      done("roas","ROAS Rush "+roas.toFixed(2)+"x ("+score+"%)","🟩".repeat(bars)+"⬜".repeat(5-bars));}}
   $("rr-go").onclick=function(){if(left()!==0)return;st.done=true;store.set("roas",st);draw();};
   draw();
 })();
 
-/* share */
-$("shareAll").onclick=function(){
-  var lines=["Market Daily #"+num];["chart","ladder","trader","brand","roas"].forEach(function(g){var r=results[g];if(r)lines.push(r.line+" "+r.emoji);});
+$("shareAll").onclick=function(){var lines=["Market Daily #"+num];GAMES.forEach(function(g){var r=results[g];if(r)lines.push(r.line+" "+r.emoji);});
   if(lines.length===1)lines.push("No games played yet");
-  var txt=lines.join("\n"),btn=this,ta=$("allText");
-  function fb(){ta.style.display="block";ta.value=txt;ta.select();btn.textContent="Select and copy below";}
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){btn.textContent="Copied!";setTimeout(function(){btn.textContent="Copy today's results";},1500);},fb);else fb();
-};
+  var txt=lines.join("\n"),btn=this,ta=$("allText");function fb(){ta.style.display="block";ta.value=txt;ta.select();btn.textContent="Select and copy below";}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){btn.textContent="Copied!";setTimeout(function(){btn.textContent="Copy today's results";},1500);},fb);else fb();};
 function tick(){var n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((m-n)/1000)),p=function(x){return String(x).padStart(2,"0");};
   $("cd").textContent=p(Math.floor(s/3600))+":"+p(Math.floor(s%3600/60))+":"+p(s%60);}
 setInterval(tick,1000);tick();updateProgress();
