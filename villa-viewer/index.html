@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Villa Marea viewer</title>
+<meta name="claude:search" content="An interactive 3D viewer for a fictional seafront villa. Pick a floor and the floors above lift away, click a room to fly to it, look around inside in 360 degrees, and switch between daylight, sunset and night. Sea-teal and sand colours with a booking form, like a luxury property sales app or real-estate configurator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1a1e);--ink:light-dark(#0f2427,#e6f0ef);--soft:light-dark(#5a6f72,#9fb6b8);--sea:light-dark(#0e6f7a,#3fb7c2);--sand:light-dark(#efe4cf,#1d3236);--line:light-dark(#d9e3e3,#24393d);--coral:#ff6b4a;--panel:light-dark(#ffffffee,#0f2428ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--sea);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:6px 0 0;opacity:.9}
+.price{font-size:clamp(22px,3vw,30px);font-weight:800}
+.price small{display:block;font-size:14px;font-weight:600;opacity:.85}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;max-width:1400px;margin:0 auto}
+#view{position:relative;height:min(72vh,720px);min-height:420px;background:#bfe1ea;overflow:hidden;touch-action:none}
+#view canvas{display:block;width:100%;height:100%}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(-50%,-50%);background:var(--panel);color:var(--ink);font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;pointer-events:auto;cursor:pointer;border:1px solid var(--line);transition:opacity .2s}
+.lab.on{background:var(--coral);color:#fff;border-color:var(--coral)}
+.bar{position:absolute;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.bar.top{top:12px}.bar.bot{bottom:12px;justify-content:space-between;align-items:end}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;pointer-events:auto}
+.seg button{border:0;background:none;color:var(--ink);font:600 15px Manrope,sans-serif;min-height:40px;padding:0 14px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sea);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,.lab:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+#exit{display:none;pointer-events:auto;border:0;background:var(--coral);color:#fff;font:700 15px Manrope,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;cursor:pointer}
+#hint{background:var(--panel);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--soft);border:1px solid var(--line)}
+aside{border-left:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:16px;background:var(--bg)}
+aside h2{font-size:20px;margin:0;line-height:1.2}
+#rooms{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#rooms button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:8px;border:1px solid var(--line);background:none;color:var(--ink);font:600 15px Manrope,sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;cursor:pointer}
+#rooms button span{color:var(--soft);font-weight:400}
+#rooms button[aria-current=true]{border-color:var(--sea);background:color-mix(in srgb,var(--sea) 10%,transparent)}
+#card{border-radius:14px;background:var(--sand);padding:16px}
+#card h3{margin:0 0 4px;font-size:22px;line-height:1.15}
+#card p{margin:6px 0}
+#card ul{margin:8px 0 12px;padding-left:18px}
+.go{border:0;background:var(--sea);color:#fff;font:700 15px Manrope,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;cursor:pointer;width:100%}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.facts div{border-top:3px solid var(--sea);padding-top:8px}
+.facts b{display:block;font-size:clamp(26px,3.4vw,38px);line-height:1.1}
+.facts span{color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+h2.sec{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 16px}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.row i{display:block;height:14px;border-radius:7px;background:var(--sea)}
+.row i.f1{background:var(--coral)}
+.row em{font-style:normal;text-align:right;color:var(--soft)}
+.key{display:flex;gap:16px;font-size:14px;color:var(--soft);margin-bottom:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--sea);margin-right:6px;vertical-align:-1px}
+.key i.f1{background:var(--coral)}
+form{display:grid;gap:12px;background:var(--sand);padding:20px;border-radius:14px}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+input,select{font:16px Manrope,sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#ok{display:none;margin:0;font-weight:600;color:var(--sea)}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:#0f2427}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}.two{grid-template-columns:minmax(0,1fr)}#view{height:62vh}}
+@media(max-width:520px){.seg button{padding:0 10px;font-size:14px}.row{grid-template-columns:7.5em minmax(0,1fr) 4em}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div><h1>Villa Marea</h1><p>Five bedrooms on the water · private beach and infinity pool</p></div>
+  <div class="price">AED 48,500,000<small>Sample listing · fictional property · artist's impression</small></div>
+</div></header>
+
+<section class="stage">
+  <div id="view">
+    <div id="load">Loading the 3D villa…</div>
+    <div id="labels"></div>
+    <div class="bar top">
+      <div class="seg" id="floors" role="group" aria-label="Floor"></div>
+      <div class="seg" id="times" role="group" aria-label="Time of day"></div>
+    </div>
+    <div class="bar bot">
+      <span id="hint">Drag to orbit · scroll or pinch to zoom · tap a label</span>
+      <button id="exit" type="button">Leave 360° view</button>
+    </div>
+  </div>
+  <aside>
+    <h2 id="ftitle">Exterior</h2>
+    <ul id="rooms"></ul>
+    <div id="card"></div>
+  </aside>
+</section>
+
+<section class="band"><div class="wrap">
+  <div class="facts">
+    <div><b>1,140 m²</b><span>built area</span></div>
+    <div><b>5</b><span>bedroom suites</span></div>
+    <div><b>32 m</b><span>private beach frontage</span></div>
+    <div><b>7.5 m</b><span>living room ceiling</span></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2 class="sec">The living room takes a third of the ground floor</h2>
+    <div class="key"><span><i></i>Ground floor</span><span><i class="f1"></i>First floor</span></div>
+    <div class="rows" id="sched"></div>
+  </div>
+  <form id="book" novalidate>
+    <h2 class="sec" style="margin:0">Book a viewing</h2>
+    <label>Name<input id="bname" autocomplete="name" required></label>
+    <label>Preferred date<input id="bdate" type="date" required></label>
+    <label>Visit type<select id="btype"><option>On site</option><option>Video call walkthrough</option></select></label>
+    <button class="go" type="submit">Request viewing</button>
+    <p id="ok" role="status"></p>
+  </form>
+</div></section>
+
+<footer class="band"><div class="wrap">Demo viewer. Villa Marea, its rooms, price and figures are invented for illustration; renders are an artist's impression, not a real property.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- Data -----------------------------------------------------------------
+// Footprint x -12..12, z -7..7 (sea at +z). Floor 0 at y 0, floor 1 at y 4, roof at y 8.
+const FLOORS = [
+  {id:'ext', name:'Exterior'},
+  {id:'f0', name:'Ground', y:0},
+  {id:'f1', name:'First', y:4},
+  {id:'roof', name:'Roof', y:8},
+];
+const ROOMS = [
+  {id:'living', f:'f0', name:'Living room', x:[-12,-1], z:[-7,7], area:154, tag:'Double height, sea view', bullets:['7.5 m ceiling with full-height glass to the sea','Sunken lounge and fireplace','Opens straight onto the pool deck'], col:'#e9dfcc'},
+  {id:'kitchen', f:'f0', name:'Kitchen and dining', x:[-1,6], z:[-7,1], area:56, tag:'Island kitchen, 10 seats', bullets:['Stone island with breakfast bar','Dining table for ten','Show kitchen with hidden scullery behind'], col:'#dfe6e2'},
+  {id:'arrival', f:'f0', name:'Arrival hall', x:[-1,6], z:[1,7], area:42, tag:'Entrance and stair', bullets:['Sculptural stair to the first floor','Glass lift','Guest cloakroom'], col:'#ece6da'},
+  {id:'garage', f:'f0', name:'Garage', x:[6,12], z:[-7,1], area:48, tag:'Car gallery for two', bullets:['Glass wall onto the living spaces','EV charging for two cars','Direct entry to the hall'], col:'#d8dcdc'},
+  {id:'guest', f:'f0', name:'Guest suite', x:[6,12], z:[1,7], area:42, tag:'Garden and pool view', bullets:['Private terrace to the pool','En-suite shower room'], col:'#e6e1d6'},
+  {id:'lounge', f:'f1', name:'Family lounge', x:[-1,3], z:[-7,7], area:56, tag:'Gallery over the living room', bullets:['Looks down into the double-height living room','Media wall and reading corner'], col:'#e3ddd0'},
+  {id:'master', f:'f1', name:'Master bedroom', x:[3,12], z:[0,7], area:63, tag:'Sea view from the bed', bullets:['Bed faces the sea through full-height glass','Private balcony','Sunsets over the sea from the bed'], col:'#ece4d4'},
+  {id:'wardrobe', f:'f1', name:'Walk-in wardrobe', x:[3,8], z:[-7,0], area:35, tag:'Dressing room', bullets:['Island with jewellery drawers','Lit glass-front cabinets'], col:'#e4ddd2'},
+  {id:'spa', f:'f1', name:'Spa bath', x:[8,12], z:[-7,0], area:28, tag:'Stone tub and steam room', bullets:['Freestanding stone tub','Steam room and rain shower','Twin vanities'], col:'#dde7e8'},
+  {id:'terrace', f:'roof', name:'Roof terrace', x:[-1,12], z:[-7,7], area:182, tag:'Sunset deck with pergola', bullets:['Shaded pergola lounge','Outdoor kitchen','360° views of the coast'], col:'#d9cfbd'},
+  {id:'pool', f:'ext', name:'Infinity pool', x:[-12,4], z:[8.5,12], area:56, tag:'Edge over the beach', bullets:['Infinity edge facing the sea','Sun shelf with loungers'], col:'#4fb9c6'},
+  {id:'beach', f:'ext', name:'Private beach', x:[-12,12], z:[14,22], area:256, tag:'32 m of frontage', bullets:['Private sand frontage','Day beds and boat jetty'], col:'#ead9b5'},
+];
+const TIMES = {
+  day:   {name:'Day', sky:0xbfe1ea, hemi:[0xffffff,0xb9a989,0.5], sun:[0xfff4e0,0.8,[30,40,25]], sea:0x2a93a8, amb:0.15, glow:0},
+  sunset:{name:'Sunset', sky:0xf4b08c, hemi:[0xffd8b8,0x6a5a7a,0.55], sun:[0xff9a5a,1.1,[-40,12,30]], sea:0x4d7f9c, amb:0.12, glow:0.35},
+  night: {name:'Night', sky:0x0d1b2e, hemi:[0x3a4d7a,0x101820,0.35], sun:[0x9fb4ff,0.25,[-20,40,-10]], sea:0x0d2a3a, amb:0.08, glow:1},
+};
+
+// ---- State ----------------------------------------------------------------
+const hot = window.claude?.hot;
+const S = Object.assign({floor:'ext', time:'day', room:null, inside:false, form:{}}, hot?.data || {});
+
+// ---- Three.js scene -------------------------------------------------------
+const view = $('view');
+if (!window.THREE || !THREE.OrbitControls) { $('load').textContent = 'The 3D viewer could not load. Check your connection and reload.'; }
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.prepend(renderer.domElement);
+$('load').remove();
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 600);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49;
+
+const hemi = new THREE.HemisphereLight();
+const sun = new THREE.DirectionalLight();
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-30, right:30, top:30, bottom:-30, far:150});
+const amb = new THREE.AmbientLight(0xffffff, 0.1);
+scene.add(hemi, sun, amb);
+
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:0.85}, o));
+function box(w, h, d, m, x, y, z, parent) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true;
+  parent.add(b); return b;
+}
+
+// Ground: sea, beach, plot
+const seaMat = mat(0x2a93a8, {roughness:0.25, metalness:0.1});
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 400), seaMat);
+sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.6, 210); scene.add(sea);
+const sand = new THREE.Mesh(new THREE.PlaneGeometry(400, 40), mat(0xe2cfa6));
+sand.rotation.x = -Math.PI / 2; sand.position.set(0, -0.3, 6); sand.receiveShadow = true; scene.add(sand);
+const land = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), mat(0xc9bfa6));
+land.rotation.x = -Math.PI / 2; land.position.set(0, -0.32, -114); land.receiveShadow = true; scene.add(land);
+const plot = box(30, 0.3, 20, mat(0xd9d3c6), 0, -0.15, 1, scene);
+box(17, 0.32, 4, mat(0x4fb9c6, {roughness:0.15, metalness:0.2}), -4, -0.14, 10.25, scene); // pool
+box(26, 0.2, 3.5, mat(0xcbbf9f), 0, -0.2, 13, scene); // deck
+for (let i = 0; i < 4; i++) box(0.8, 0.3, 2, mat(0xffffff), 6 + i * 1.4, 0.1, 10, scene); // loungers
+// Palms
+const trunk = mat(0x8a6a4a), leaf = mat(0x2f7d4f);
+[[-16,9],[16,8],[-18,-6],[17,-5],[14,14]].forEach(([x,z]) => {
+  box(0.5, 7, 0.5, trunk, x, 3.4, z, scene);
+  for (let a = 0; a < 5; a++) { const l = box(4, 0.15, 0.9, leaf, x, 7, z, scene); l.rotation.y = a * 1.26; l.rotation.z = 0.35; }
+});
+
+// Floors as groups
+const groups = {};
+const glass = new THREE.MeshStandardMaterial({color:0x9fd3dc, transparent:true, opacity:0.28, roughness:0.05, metalness:0.3});
+const wallM = mat(0xf7f5f0);
+const darkM = mat(0x3b4446);
+const woodM = mat(0xb08a62);
+const fabricM = mat(0xc9c2b4);
+const bedM = mat(0xffffff);
+const stoneM = mat(0xe9e6df, {roughness:0.5});
+const glowM = new THREE.MeshStandardMaterial({color:0xffd9a0, emissive:0xffb35c, emissiveIntensity:0});
+
+function storey(id, y, h, xr, opts = {}) {
+  const g = new THREE.Group(); g.userData = {baseY:0}; groups[id] = g; scene.add(g);
+  const [x0, x1] = xr, w = x1 - x0, cx = (x0 + x1) / 2;
+  box(w, 0.3, 14, stoneM, cx, y - 0.15, 0, g); // slab
+  box(w, h, 0.25, wallM, cx, y + h / 2, -7, g); // back wall
+  box(0.25, h, 14, wallM, x0, y + h / 2, 0, g);
+  box(0.25, h, 14, wallM, x1, y + h / 2, 0, g);
+  box(w, h, 0.08, glass, cx, y + h / 2, 7, g).castShadow = false; // sea glass
+  for (let x = x0 + 3; x < x1; x += 3) box(0.12, h, 0.12, darkM, x, y + h / 2, 7, g); // mullions
+  return g;
+}
+const f0 = storey('f0', 0, 4, [-1, 12]);
+const f0b = storey('f0L', 0, 7.7, [-12, -1]); // double-height living (part of ground)
+groups.f0.add(f0b); delete groups.f0L;
+const f1 = storey('f1', 4, 3.7, [-1, 12]);
+// roof
+const roof = new THREE.Group(); groups.roof = roof; scene.add(roof);
+box(13.4, 0.4, 14.4, wallM, 5.5, 7.9, 0, roof);
+box(11.4, 0.4, 14.4, wallM, -6.5, 7.9, 0, roof);
+box(13, 0.06, 14, mat(0xcbb89a), 5.5, 8.13, 0, roof); // deck
+for (let x = 0; x <= 10; x += 2.5) box(0.15, 2.6, 0.15, darkM, x, 9.4, 2, roof);
+for (let x = 0; x <= 10; x += 2.5) box(0.15, 2.6, 0.15, darkM, x, 9.4, 6.5, roof);
+for (let z = 2; z <= 6.5; z += 0.6) box(10.3, 0.12, 0.15, woodM, 5, 10.7, z, roof); // pergola slats
+box(4, 0.6, 1.4, fabricM, 3, 8.5, 4.2, roof); box(2.4, 1, 0.8, stoneM, 10, 8.6, -4, roof);
+box(25, 0.9, 0.1, glass, 0, 8.6, 7.1, roof);
+
+// interior walls + furniture
+const wall = (g, x, z, w, d, y, h) => box(w, h, d, wallM, x, y + h / 2, z, g);
+wall(f0, 2.5, 1, 7, 0.15, 0, 4); wall(f0, 6, -3, 0.15, 8, 0, 4); wall(f0, 9, 1, 6, 0.15, 0, 4);
+box(0.08, 3.6, 8, glass, 6.02, 1.9, -3, f0).castShadow = false; // garage glass
+wall(f1, 3, -3.5, 0.15, 7, 4, 3.7); wall(f1, 7.5, 0, 9, 0.15, 4, 3.7); wall(f1, 8, -3.5, 0.15, 7, 4, 3.7);
+box(0.08, 1.1, 14, glass, -0.9, 4.55, 0, f1).castShadow = false; // gallery balustrade
+// living
+box(6, 0.5, 1.2, fabricM, -6.5, 0.25, -1, f0); box(1.2, 0.5, 4, fabricM, -9.9, 0.25, 0.5, f0);
+box(2.4, 0.35, 1.4, woodM, -6.5, 0.18, 1.2, f0); box(3, 2.2, 0.5, darkM, -6.5, 1.1, -6.6, f0);
+const lamp1 = box(0.8, 0.8, 0.8, glowM, -6.5, 5.5, 0, f0);
+// kitchen + dining
+box(4, 0.95, 1.2, stoneM, 2.5, 0.48, -4, f0); box(5, 0.75, 1.6, woodM, 2.5, 0.38, -1, f0);
+box(6.4, 2.2, 0.6, darkM, 2.5, 1.1, -6.6, f0);
+// hall stair
+for (let i = 0; i < 10; i++) box(1.4, 0.2, 0.45, woodM, 4.8, 0.2 + i * 0.4, 5.8 - i * 0.45, f0);
+// garage cars
+[-5, -1.7].forEach(z => { box(4.4, 0.8, 1.9, mat(z < -3 ? 0xc0392b : 0x1f2a30, {roughness:0.3, metalness:0.6}), 9, 0.6, z, f0);
+  box(2.4, 0.6, 1.7, mat(0x22303a, {roughness:0.2}), 8.7, 1.25, z, f0); });
+// guest
+box(2, 0.6, 2.2, bedM, 9, 0.3, 4.5, f0);
+// first floor
+box(4, 0.55, 2.2, fabricM, 1, 4.28, 1, f1); box(2.6, 1.8, 0.4, darkM, 1, 4.9, -6.6, f1);
+box(2.6, 0.7, 2.4, bedM, 7.5, 4.35, 2.8, f1); box(2.8, 1.2, 0.25, woodM, 7.5, 4.6, 1.5, f1);
+box(2, 0.5, 1, stoneM, 10.5, 4.25, -4.5, f1); box(0.6, 2.2, 5, woodM, 3.4, 5.1, -3.5, f1); box(1.4, 0.9, 2, woodM, 5.5, 4.45, -3.5, f1);
+const lamp2 = box(0.5, 0.3, 0.5, glowM, 7.5, 7.3, 3, f1);
+const lamp3 = box(0.6, 0.3, 0.6, glowM, 2.5, 3.6, -4, f0);
+
+// all materials of a group, for fading
+function setFade(g, a) {
+  g.visible = a > 0.02;
+  g.traverse(o => { if (!o.isMesh) return;
+    const m = o.material;
+    if (!m.userData.base) m.userData.base = {o:m.opacity, t:m.transparent};
+  });
+  g.traverse(o => { if (!o.isMesh) return;
+    if (!o.userData.own) { o.material = o.material.clone(); o.material.userData.base = {o:o.material.opacity, t:o.material.transparent}; o.userData.own = true; }
+    const b = o.material.userData.base;
+    o.material.transparent = b.t || a < 1; o.material.opacity = b.o * a; o.castShadow = a > 0.5;
+  });
+}
+
+// ---- Tweening ---------------------------------------------------------------
+const tw = [];
+function tween(dur, fn) { if (still) { fn(1); return; } tw.push({t0:performance.now(), dur, fn}); }
+const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+
+const floorState = {f0:{y:0,a:1}, f1:{y:0,a:1}, roof:{y:0,a:1}};
+function applyFloor(fid) {
+  const order = ['f0', 'f1', 'roof'];
+  const k = fid === 'ext' ? 99 : order.indexOf(fid);
+  order.forEach((id, i) => {
+    const from = {...floorState[id]};
+    const to = i > k ? {y:14 + (i - k) * 5, a:0} : {y:0, a:1};
+    tween(900, t => { const e = ease(t); floorState[id] = {y:lerp(from.y, to.y, e), a:lerp(from.a, to.a, e)};
+      groups[id].position.y = floorState[id].y; setFade(groups[id], floorState[id].a); });
+  });
+}
+
+const cam = {p:new THREE.Vector3(), t:new THREE.Vector3()};
+function fly(pos, target, dur = 1100) {
+  const p0 = camera.position.clone(), t0 = controls.target.clone();
+  tween(dur, t => { const e = ease(t); camera.position.lerpVectors(p0, pos, e); controls.target.lerpVectors(t0, target, e); });
+}
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const center = r => V((r.x[0] + r.x[1]) / 2, FLOORS.find(f => f.id === r.f)?.y ?? 0, (r.z[0] + r.z[1]) / 2);
+
+function setTime(id) {
+  const T = TIMES[id]; S.time = id;
+  scene.background = new THREE.Color(T.sky);
+  scene.fog = new THREE.Fog(T.sky, 90, 320);
+  view.style.background = '#' + T.sky.toString(16).padStart(6, '0');
+  hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2];
+  sun.color.set(T.sun[0]); sun.intensity = T.sun[1]; sun.position.set(...T.sun[2]);
+  amb.intensity = T.amb; seaMat.color.set(T.sea);
+  [lamp1, lamp2, lamp3].forEach(l => l.material.emissiveIntensity = T.glow * 2.2);
+  renderUI(); save();
+}
+
+// ---- Views ------------------------------------------------------------------
+function overview(fid) {
+  if (fid === 'ext') fly(V(-34, 22, 44), V(0, 3, 2));
+  else { const y = FLOORS.find(f => f.id === fid).y; fly(V(-16, y + 26, 26), V(1, y, 0)); }
+}
+function setFloor(fid, move = true) {
+  S.floor = fid; S.inside = false; insideMode(false);
+  if (S.room && ROOMS.find(r => r.id === S.room)?.f !== fid) S.room = null;
+  applyFloor(fid === 'ext' ? 'ext' : fid);
+  if (move) overview(fid);
+  renderUI(); save();
+}
+function pickRoom(id) {
+  const r = ROOMS.find(x => x.id === id); if (!r) return;
+  if (r.f !== S.floor) { S.floor = r.f; applyFloor(r.f); }
+  S.room = id; S.inside = false; insideMode(false);
+  const c = center(r);
+  if (r.f === 'ext') fly(V(c.x - 18, 14, c.z + 22), c);
+  else fly(V(c.x - 10, c.y + 15, c.z + 14), V(c.x, c.y + 1, c.z));
+  renderUI(); save();
+}
+function insideMode(on) {
+  $('exit').style.display = on ? 'inline-block' : 'none';
+  $('hint').textContent = on ? 'Drag to look around · arrow keys work too' : 'Drag to orbit · scroll or pinch to zoom · tap a label';
+  controls.enableZoom = !on; controls.enablePan = !on;
+  controls.minDistance = on ? 0.05 : 6; controls.maxDistance = on ? 0.2 : 120;
+  controls.rotateSpeed = on ? -0.35 : 1;
+  controls.maxPolarAngle = on ? Math.PI * 0.85 : Math.PI * 0.49;
+  controls.minPolarAngle = on ? Math.PI * 0.15 : 0;
+}
+function goInside() {
+  const r = ROOMS.find(x => x.id === S.room); if (!r || r.f === 'ext') return;
+  S.inside = true; insideMode(true);
+  const c = center(r), eye = V(c.x, c.y + 1.6, c.z);
+  const dir = V(0, 0, 0.1); // start facing the sea
+  fly(eye.clone().sub(dir), eye, 1300);
+  renderUI(); save();
+}
+$('exit').onclick = () => { S.inside = false; insideMode(false); pickRoom(S.room); };
+
+// ---- UI -----------------------------------------------------------------------
+$('floors').innerHTML = FLOORS.map(f => `<button type="button" data-f="${f.id}">${f.name}</button>`).join('');
+$('times').innerHTML = Object.entries(TIMES).map(([k, t]) => `<button type="button" data-t="${k}">${t.name}</button>`).join('');
+$('floors').onclick = e => { const b = e.target.closest('button'); if (b) setFloor(b.dataset.f); };
+$('times').onclick = e => { const b = e.target.closest('button'); if (b) setTime(b.dataset.t); };
+
+const labels = $('labels');
+function renderUI() {
+  document.querySelectorAll('#floors button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === S.floor));
+  document.querySelectorAll('#times button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === S.time));
+  const fl = FLOORS.find(f => f.id === S.floor);
+  const list = ROOMS.filter(r => r.f === S.floor);
+  $('ftitle').textContent = fl.id === 'ext' ? 'Exterior' : fl.name + ' floor';
+  $('rooms').innerHTML = list.map(r => `<li><button type="button" data-r="${r.id}" aria-current="${r.id === S.room}">${esc(r.name)}<span>${r.area} m²</span></button></li>`).join('');
+  labels.innerHTML = S.inside ? '' : list.map(r => `<div class="lab${r.id === S.room ? ' on' : ''}" data-r="${r.id}" tabindex="0" role="button">${esc(r.name)}</div>`).join('');
+  const r = ROOMS.find(x => x.id === S.room);
+  $('card').innerHTML = r
+    ? `<h3>${esc(r.name)}</h3><p>${esc(r.tag)} · ${r.area} m²</p><ul>${r.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` +
+      (r.f !== 'ext' ? `<button class="go" type="button" id="in">${S.inside ? 'You are inside: drag to look around' : 'Look around in 360°'}</button>` : '')
+    : `<h3>${fl.id === 'ext' ? 'Beachfront, facing west' : 'Choose a room'}</h3><p>${fl.id === 'ext' ? 'Pick a floor above to lift the roof off, or tap the pool or beach.' : 'Tap a room in the list or on the model to fly to it.'}</p>`;
+  const ib = $('in'); if (ib) ib.onclick = goInside;
+}
+$('rooms').onclick = e => { const b = e.target.closest('button'); if (b) pickRoom(b.dataset.r); };
+labels.onclick = e => { const l = e.target.closest('.lab'); if (l) pickRoom(l.dataset.r); };
+labels.onkeydown = e => { const l = e.target.closest('.lab'); if (l && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickRoom(l.dataset.r); } };
+
+// keyboard look-around in 360
+addEventListener('keydown', e => {
+  if (!S.inside || !/Arrow/.test(e.key)) return;
+  e.preventDefault();
+  const off = camera.position.clone().sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(off);
+  if (e.key === 'ArrowLeft') sph.theta -= 0.15; if (e.key === 'ArrowRight') sph.theta += 0.15;
+  if (e.key === 'ArrowUp') sph.phi = Math.min(sph.phi + 0.1, Math.PI * 0.85); if (e.key === 'ArrowDown') sph.phi = Math.max(sph.phi - 0.1, Math.PI * 0.15);
+  camera.position.copy(controls.target).add(off.setFromSpherical(sph));
+});
+
+// floor schedule bars
+const big = Math.max(...ROOMS.filter(r => r.f === 'f0' || r.f === 'f1').map(r => r.area));
+$('sched').innerHTML = ROOMS.filter(r => r.f === 'f0' || r.f === 'f1').map(r =>
+  `<div class="row"><span>${esc(r.name)}</span><i class="${r.f}" style="width:${(r.area / big * 100).toFixed(1)}%"></i><em>${r.area} m²</em></div>`).join('');
+
+// booking form (demo only)
+const fields = ['bname', 'bdate', 'btype'];
+fields.forEach(id => { if (S.form[id] != null) $(id).value = S.form[id]; });
+$('book').addEventListener('input', () => { fields.forEach(id => S.form[id] = $(id).value); save(); });
+$('book').onsubmit = e => {
+  e.preventDefault();
+  const n = $('bname').value.trim(), d = $('bdate').value;
+  const ok = $('ok'); ok.style.display = 'block';
+  if (!n || !d) { ok.textContent = 'Add your name and a date first.'; return; }
+  ok.textContent = `Demo only: nothing was sent. A real listing would confirm ${$('btype').value.toLowerCase()} for ${n} on ${d}.`;
+  $('book').reset(); S.form = {}; save();
+};
+
+function save() { hot?.snapshot?.(() => ({floor:S.floor, time:S.time, room:S.room, inside:false, form:S.form})); }
+
+// ---- Render loop --------------------------------------------------------------
+const tmp = new THREE.Vector3();
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(view);
+function frame(now) {
+  for (let i = tw.length - 1; i >= 0; i--) { const k = tw[i], t = Math.min(1, (now - k.t0) / k.dur); k.fn(t); if (t >= 1) tw.splice(i, 1); }
+  controls.update();
+  renderer.render(scene, camera);
+  if (!S.inside) {
+    const w = view.clientWidth, h = view.clientHeight;
+    labels.querySelectorAll('.lab').forEach(el => {
+      const r = ROOMS.find(x => x.id === el.dataset.r), c = center(r);
+      const g = groups[r.f]; tmp.set(c.x, c.y + (r.f === 'ext' ? 1 : 1.2) + (g ? g.position.y : 0), c.z).project(camera);
+      const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
+      el.style.opacity = vis ? 1 : 0;
+      el.style.left = ((tmp.x + 1) / 2 * w) + 'px'; el.style.top = ((1 - tmp.y) / 2 * h) + 'px';
+    });
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---- Boot ---------------------------------------------------------------------
+resize();
+camera.position.set(-34, 22, 44); controls.target.set(0, 3, 2);
+insideMode(false);
+setTime(S.time);
+applyFloor(S.floor);
+if (S.room) pickRoom(S.room); else overview(S.floor);
+renderUI();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
